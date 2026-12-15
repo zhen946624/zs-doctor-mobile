@@ -27,10 +27,13 @@
     .tab { border: 0; background: transparent; height: 36px; padding: 0 14px; border-radius: 10px; color: #8a7568; }
     .tab.on { background: #fff; color: #c45c24; font-weight: 650; }
     .card { background: #fff; border-radius: 22px; padding: 8px 20px; }
-    .set { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px solid #efe4d6; }
+    .set { padding: 16px 0; border-bottom: 1px solid #efe4d6; }
     .set:last-child { border-bottom: 0; }
+    .set-rule { position: relative; padding-left: 14px; }
+    .set-rule::before { content: ""; position: absolute; left: 0; top: 18px; width: 3px; height: 16px; border-radius: 2px; background: #e07a32; }
     .set h3 { margin: 0 0 6px; font-size: 16px; font-weight: 650; }
     .set p { margin: 0; color: #3a2e26; line-height: 1.6; }
+    .set-rule p .linkish { margin-left: 8px; }
     .set .sub { color: #8a7568; }
     .linkish { border: 0; background: transparent; color: #c45c24; padding: 0; white-space: nowrap; }
     .linkish:disabled { color: #c4b6a8; cursor: default; }
@@ -67,7 +70,8 @@
     .pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 4px; color: #8a7568; }
     .mask { position: fixed; inset: 0; background: rgba(47, 38, 31, .35); display: flex; align-items: center; justify-content: center; padding: 24px; }
     .mask[hidden] { display: none; }
-    .dlg { width: min(640px, 100%); background: #fff; border-radius: 22px; padding: 20px 22px 16px; }
+    .dlg { width: min(640px, 100%); max-height: calc(100vh - 48px); overflow: auto; background: #fff; border-radius: 22px; padding: 20px 22px 16px; }
+    .tier-add { margin: 0 0 8px; }
     .dlg h2 { margin: 0 0 16px; font-size: 17px; font-weight: 650; }
     .dlg .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
     .dlg input.num { width: 88px; }
@@ -101,26 +105,36 @@
   <script>
     var KEY = "zs-mobile-points-admin";
     var groups = [
-      { key: "purchase", title: "购买商品", fields: [
-        { key: "purchaseAmount", label: "购买金额", prefix: "购买商品每满", suffix: "元，", amount: true },
-        { key: "pointsGiven", label: "赠送积分", prefix: "赠送", unit: "积分" }
+      { key: "online", title: "每日在线时长", tiers: true, fields: [] },
+      { key: "consult", title: "完成图文问诊", fields: [
+        { key: "consult", label: "问诊积分", prefix: "每完成一次图文问诊，记", unit: "积分" }
       ]},
-      { key: "signIn", title: "签到", fields: [
-        { key: "pointsGivenDailySignIn", label: "签到赠送积分", prefix: "签到赠送", unit: "积分" }
+      { key: "rx", title: "开出处方", fields: [
+        { key: "rx", label: "处方积分", prefix: "处方发送成功后，记", unit: "积分" }
       ]},
-      { key: "invite", title: "邀请好友", fields: [
-        { key: "inviteUser", label: "邀请好友赠送积分", prefix: "邀请好友赠送", unit: "积分" }
+      { key: "article", title: "发布患教文章", fields: [
+        { key: "article", label: "文章积分", prefix: "患教文章保存成功后，记", unit: "积分" }
       ]},
-      { key: "share", title: "分享", fields: [
-        { key: "shareUrl", label: "分享链接赠送积分", prefix: "分享链接赠送", suffix: "积分，" },
-        { key: "shareCount", label: "每日可获取次数", prefix: "每日可获取", unit: "次" }
+      { key: "praise", title: "患者好评", fields: [
+        { key: "praise", label: "好评积分", prefix: "问诊结束后患者给出好评，记", unit: "积分" }
       ]},
-      { key: "video", title: "观看视频", fields: [
-        { key: "dailyStudyTenMinutesPoints", label: "累计学习 10 分钟赠送", prefix: "累计学习 10 分钟赠送", unit: "积分" },
-        { key: "dailyStudyThirtyMinutesPoints", label: "累计学习 30 分钟赠送", prefix: "累计学习 30 分钟赠送", unit: "积分" },
-        { key: "dailyStudySixtyMinutesPoints", label: "累计学习 60 分钟赠送", prefix: "累计学习 60 分钟赠送", unit: "积分" }
+      { key: "skill", title: "完善擅长", note: "，只记一次", fields: [
+        { key: "skill", label: "擅长积分", prefix: "擅长保存后记", unit: "积分" }
+      ]},
+      { key: "follow", title: "发起随访", fields: [
+        { key: "follow", label: "随访积分", prefix: "随访发出后，记", unit: "积分" }
+      ]},
+      { key: "cert", title: "完善证照", note: "，只记一次", fields: [
+        { key: "cert", label: "证照积分", prefix: "证照提交审核后记", unit: "积分" }
+      ]},
+      { key: "intro", title: "添加简介", note: "，只记一次", fields: [
+        { key: "intro", label: "简介积分", prefix: "简介保存后记", unit: "积分" }
       ]}
     ];
+    var issueDefaults = { consult: 10, rx: 20, article: 15, praise: 5, skill: 30, follow: 8, cert: 50, intro: 30 };
+    function freshIssue() {
+      return Object.assign({ onlineTiers: [{ minutes: 30, points: 10 }] }, issueDefaults);
+    }
     function seed() {
       var users = [
         { id: 10021, nickname: "林晓", mobile: "13800001021", point: 1280, levelId: 0 },
@@ -142,7 +156,7 @@
       return {
         view: "rules", tab: "general", detailId: null,
         general: { validity: 1, dailyLimit: 30 },
-        issue: { purchaseAmount: 100, pointsGiven: 10, pointsGivenDailySignIn: 5, inviteUser: 20, shareUrl: 5, shareCount: 3, dailyStudyTenMinutesPoints: 2, dailyStudyThirtyMinutesPoints: 5, dailyStudySixtyMinutesPoints: 10 },
+        issue: freshIssue(),
         cash: "100",
         users: users, records: records,
         query: { id: "", nickname: "", mobile: "" },
@@ -154,7 +168,21 @@
     var state = seed();
     try {
       var saved = JSON.parse(sessionStorage.getItem(KEY) || "null");
-      if (saved && saved.users) state = saved;
+      if (saved && saved.users) {
+        state = saved;
+        var incoming = saved.issue || {};
+        state.issue = Object.assign(freshIssue(), incoming);
+        if (Array.isArray(incoming.onlineTiers) && incoming.onlineTiers.length) {
+          state.issue.onlineTiers = incoming.onlineTiers.map(function (t) {
+            return { minutes: t.minutes, points: t.points };
+          });
+        } else {
+          state.issue.onlineTiers = [{
+            minutes: Number(incoming.onlineMinutes) > 0 ? Number(incoming.onlineMinutes) : 30,
+            points: incoming.onlinePoints == null || incoming.onlinePoints === "" ? 10 : Number(incoming.onlinePoints)
+          }];
+        }
+      }
     } catch (e) {}
     var dialog = null;
 
@@ -169,16 +197,16 @@
     }
     function identity(u) { return { 1: "VIP", 2: "SVIP" }[u.levelId] || "普通用户"; }
     function linesOf(g) {
+      if (g.tiers) {
+        var tiers = state.issue.onlineTiers || [];
+        if (!tiers.length) return ["还没有时间段"];
+        return tiers.map(function (t) { return "满" + t.minutes + "分钟，记" + t.points + "积分"; });
+      }
       var t = state.issue;
-      if (g.key === "purchase") return ["购买商品每满" + t.purchaseAmount + "元，赠送" + t.pointsGiven + "积分"];
-      if (g.key === "signIn") return ["签到赠送" + t.pointsGivenDailySignIn + "积分"];
-      if (g.key === "invite") return ["邀请好友赠送" + t.inviteUser + "积分"];
-      if (g.key === "share") return ["分享链接赠送" + t.shareUrl + "积分，每日可获取" + t.shareCount + "次"];
-      return [
-        "累计学习 10 分钟赠送" + t.dailyStudyTenMinutesPoints + "积分",
-        "累计学习 30 分钟赠送" + t.dailyStudyThirtyMinutesPoints + "积分",
-        "累计学习 60 分钟赠送" + t.dailyStudySixtyMinutesPoints + "积分"
-      ];
+      var text = g.fields.map(function (f) {
+        return (f.prefix || "") + t[f.key] + (f.suffix || f.unit || "");
+      }).join("") + (g.note || "");
+      return [text];
     }
     function validityText() { return state.general.validity === 2 ? "1月1日清零所有积分" : "长期有效"; }
     function limitText() { return state.general.dailyLimit > 0 ? "每个客户每天最多获取" + state.general.dailyLimit + "积分" : "暂无设置"; }
@@ -254,7 +282,7 @@
       return '<button type="button" class="tab' + (state.tab === id ? " on" : "") + '" data-act="tab" data-tab="' + id + '">' + name + "</button>";
     }
     function setting(title, desc, act, key) {
-      return '<div class="set"><div><h3>' + esc(title) + "</h3><p>" + desc + '</p></div><button type="button" class="linkish" data-act="open" data-open="' + act + '" data-key="' + esc(key || "") + '">设置</button></div>';
+      return '<div class="set set-rule"><h3>' + esc(title) + '</h3><p><span>' + desc + '</span><button type="button" class="linkish" data-act="open" data-open="' + act + '" data-key="' + esc(key || "") + '">设置</button></p></div>';
     }
     function viewUsers() {
       var list = filteredUsers();
@@ -315,7 +343,12 @@
       if (kind === "issue") {
         var g = groups.filter(function (x) { return x.key === extra; })[0];
         dialog.group = g;
-        g.fields.forEach(function (f) { dialog.form[f.key] = String(state.issue[f.key]); });
+        if (g.tiers) {
+          dialog.tiers = (state.issue.onlineTiers || []).map(function (t) {
+            return { minutes: String(t.minutes), points: String(t.points) };
+          });
+          if (!dialog.tiers.length) dialog.tiers = [{ minutes: "", points: "" }];
+        } else g.fields.forEach(function (f) { dialog.form[f.key] = String(state.issue[f.key]); });
       }
       if (kind === "adjust") {
         dialog.form.pointsAmount = "";
@@ -336,18 +369,24 @@
           '<input class="num" id="limit-num" inputmode="numeric" aria-label="每日消费积分上限" value="' + esc(d.form.dailyLimit) + '"' + (d.form.enabled ? "" : " disabled") + "><span>积分</span></div>" +
           (d.errors.limit ? '<p class="err">' + esc(d.errors.limit) + "</p>" : "") +
           '<p class="tip">仅针对每购买金额X元、每成功交易X笔赠送的积分有效</p>';
+      } else if (d.kind === "issue" && d.group.tiers) {
+        html += "<h2>" + esc(d.group.title) + "</h2>";
+        if (!d.tiers.length) html += '<p class="tip">还没有时间段</p>';
+        d.tiers.forEach(function (tier, i) {
+          html += '<div class="row" data-tier="' + i + '"><span>满</span><input class="num" data-min aria-label="分钟" value="' + esc(tier.minutes) + '"><span>分钟，记</span><input class="num" data-pts aria-label="积分" value="' + esc(tier.points) + '"><span>积分</span><button type="button" class="linkish" data-act="tier-del" data-i="' + i + '">删除</button></div>';
+          if (d.errors[i]) html += '<p class="err">' + esc(d.errors[i]) + "</p>";
+        });
+        if (d.errors.form) html += '<p class="err">' + esc(d.errors.form) + "</p>";
+        html += '<button type="button" class="linkish tier-add" data-act="tier-add">添加时间段</button>';
       } else if (d.kind === "issue") {
-        html += "<h2>" + esc(d.group.title) + "积分设置</h2>";
-        var lines = d.group.key === "video" ? d.group.fields.map(function (f) { return [f]; }) : [d.group.fields];
-        lines.forEach(function (line) {
-          html += '<div class="row">' + line.map(function (f) {
-            return "<label>" + esc(f.prefix) + "</label>" +
-              '<input class="num" data-ik="' + f.key + '" aria-label="' + esc(f.label) + '" value="' + esc(d.form[f.key]) + '">' +
-              "<span>" + esc(f.suffix || f.unit || "") + "</span>";
-          }).join("") + "</div>";
-          line.forEach(function (f) {
-            if (d.errors[f.key]) html += '<p class="err">' + esc(d.errors[f.key]) + "</p>";
-          });
+        html += "<h2>" + esc(d.group.title) + "</h2>";
+        html += '<div class="row">' + d.group.fields.map(function (f) {
+          return (f.prefix ? "<label>" + esc(f.prefix) + "</label>" : "") +
+            '<input class="num" data-ik="' + f.key + '" aria-label="' + esc(f.label) + '" value="' + esc(d.form[f.key]) + '">' +
+            "<span>" + esc(f.suffix || f.unit || "") + "</span>";
+        }).join("") + (d.group.note ? "<span>" + esc(d.group.note) + "</span>" : "") + "</div>";
+        d.group.fields.forEach(function (f) {
+          if (d.errors[f.key]) html += '<p class="err">' + esc(d.errors[f.key]) + "</p>";
         });
       } else if (d.kind === "adjust") {
         html += "<h2>" + (d.ids.length > 1 ? "批量调整" : "调整") + "</h2>" +
@@ -373,6 +412,13 @@
     function readIssueForm() {
       document.querySelectorAll("[data-ik]").forEach(function (input) { dialog.form[input.dataset.ik] = input.value; });
     }
+    function readTiers() {
+      var rows = [];
+      document.querySelectorAll("[data-tier]").forEach(function (row) {
+        rows.push({ minutes: row.querySelector("[data-min]").value, points: row.querySelector("[data-pts]").value });
+      });
+      return rows;
+    }
     function confirmDialog() {
       var d = dialog;
       if (d.kind === "validity") {
@@ -394,6 +440,27 @@
         closeDialog(); save(); render(); toast("已保存");
         return;
       }
+      if (d.kind === "issue" && d.group.tiers) {
+        var rows = readTiers();
+        d.tiers = rows;
+        d.errors = {};
+        if (!rows.length) { d.errors.form = "请至少添加一个时间段"; paintDialog(); return; }
+        var seen = {};
+        var next = [];
+        rows.forEach(function (row, i) {
+          var minutes = String(row.minutes).trim();
+          var points = String(row.points).trim();
+          if (!/^[1-9]\d*$/.test(minutes)) d.errors[i] = "分钟请输入大于 0 的整数";
+          else if (!/^\d+$/.test(points)) d.errors[i] = "积分请输入大于或等于 0 的整数";
+          else if (seen[minutes]) d.errors[i] = "同一分钟数不能重复";
+          else { seen[minutes] = 1; next.push({ minutes: Number(minutes), points: Number(points) }); }
+        });
+        if (Object.keys(d.errors).length) { paintDialog(); return; }
+        next.sort(function (a, b) { return a.minutes - b.minutes; });
+        state.issue.onlineTiers = next;
+        closeDialog(); save(); render(); toast("已保存");
+        return;
+      }
       if (d.kind === "issue") {
         readIssueForm();
         d.errors = {};
@@ -401,11 +468,10 @@
         d.group.fields.forEach(function (f) {
           var raw = String(d.form[f.key] || "").trim();
           var n = Number(raw);
-          var ok = f.amount ? /^\d+(\.\d{1,2})?$/.test(raw) && isFinite(n) : /^\d+$/.test(raw);
-          if (!ok) d.errors[f.key] = f.amount ? "请输入非负金额，最多保留两位小数" : "请输入大于或等于 0 的整数";
+          var ok = /^\d+$/.test(raw);
+          if (!ok || (f.min && n < f.min)) d.errors[f.key] = f.min ? "请输入大于 0 的整数" : "请输入大于或等于 0 的整数";
           else next[f.key] = n;
         });
-        if (d.group.key === "purchase" && next.pointsGiven > 0 && next.purchaseAmount === 0) d.errors.purchaseAmount = "赠送积分大于 0 时，购买金额必须大于 0";
         if (Object.keys(d.errors).length) { paintDialog(); return; }
         Object.keys(next).forEach(function (k) { state.issue[k] = next[k]; });
         closeDialog(); save(); render(); toast("已保存");
@@ -468,6 +534,23 @@
       if (act === "open") { openDialog(el.dataset.open, el.dataset.key); return; }
       if (act === "close") { closeDialog(); return; }
       if (act === "ok") { confirmDialog(); return; }
+      if (act === "tier-add") {
+        dialog.tiers = readTiers();
+        dialog.tiers.push({ minutes: "", points: "" });
+        dialog.errors = {};
+        dialog.focusLast = true;
+        paintDialog();
+        var added = document.querySelectorAll("[data-min]");
+        if (added.length) added[added.length - 1].focus();
+        return;
+      }
+      if (act === "tier-del") {
+        dialog.tiers = readTiers();
+        dialog.tiers.splice(Number(el.dataset.i), 1);
+        dialog.errors = {};
+        paintDialog();
+        return;
+      }
       if (act === "save-cash") {
         var cashInput = document.getElementById("cash");
         var err = document.getElementById("cash-err");
