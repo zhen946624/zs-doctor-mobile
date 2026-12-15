@@ -75,9 +75,14 @@
     .dlg h2 { margin: 0 0 16px; font-size: 17px; font-weight: 650; }
     .dlg .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
     .dlg input.num { width: 88px; }
-    .radio { display: block; margin: 0 0 12px; }
-    .radio b { font-weight: 650; }
-    .radio span { display: block; margin: 4px 0 0 22px; color: #8a7568; font-size: 13px; }
+    .radio { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 14px; }
+    .radio input { width: 16px; height: 16px; margin: 2px 0 0; flex: none; accent-color: #e07a32; }
+    .radio-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .radio b { font-weight: 650; line-height: 20px; }
+    .radio-copy span { margin: 0; color: #8a7568; font-size: 13px; line-height: 1.45; }
+    .checkline { display: inline-flex; align-items: center; gap: 8px; }
+    .checkline input { margin: 0; }
+    th input[type="checkbox"], td input[type="checkbox"] { display: block; margin: 0 auto; }
     .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
     .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #3a2e26; color: #fff; border-radius: 10px; padding: 8px 14px; font-size: 13px; }
     .toast[hidden] { display: none; }
@@ -129,9 +134,16 @@
       ]},
       { key: "intro", title: "添加简介", note: "，只记一次", fields: [
         { key: "intro", label: "简介积分", prefix: "简介保存后记", unit: "积分" }
+      ]},
+      { key: "invite", title: "邀请好友", dialogTitle: "邀请好友积分设置", fields: [
+        { key: "inviteUser", label: "邀请好友赠送积分", prefix: "邀请好友赠送", unit: "积分" }
+      ]},
+      { key: "share", title: "分享", dialogTitle: "分享积分设置", fields: [
+        { key: "shareUrl", label: "分享链接赠送积分", prefix: "分享链接赠送", suffix: "积分，" },
+        { key: "shareCount", label: "每日可获取次数", prefix: "每日可获取", unit: "次" }
       ]}
     ];
-    var issueDefaults = { consult: 10, rx: 20, article: 15, praise: 5, skill: 30, follow: 8, cert: 50, intro: 30 };
+    var issueDefaults = { consult: 10, rx: 20, article: 15, praise: 5, skill: 30, follow: 8, cert: 50, intro: 30, inviteUser: 10, shareUrl: 10, shareCount: 3 };
     function freshIssue() {
       return Object.assign({ onlineTiers: [{ minutes: 30, points: 10 }] }, issueDefaults);
     }
@@ -172,6 +184,10 @@
         state = saved;
         var incoming = saved.issue || {};
         state.issue = Object.assign(freshIssue(), incoming);
+        if (Number(incoming.inviteUser) === 20 && Number(incoming.shareUrl) === 5) {
+          state.issue.inviteUser = 10;
+          state.issue.shareUrl = 10;
+        }
         if (Array.isArray(incoming.onlineTiers) && incoming.onlineTiers.length) {
           state.issue.onlineTiers = incoming.onlineTiers.map(function (t) {
             return { minutes: t.minutes, points: t.points };
@@ -195,7 +211,7 @@
       clearTimeout(toast._t);
       toast._t = setTimeout(function () { el.hidden = true; }, 1600);
     }
-    function identity(u) { return { 1: "VIP", 2: "SVIP" }[u.levelId] || "普通用户"; }
+    function identity() { return "医生"; }
     function linesOf(g) {
       if (g.tiers) {
         var tiers = state.issue.onlineTiers || [];
@@ -209,7 +225,7 @@
       return [text];
     }
     function validityText() { return state.general.validity === 2 ? "1月1日清零所有积分" : "长期有效"; }
-    function limitText() { return state.general.dailyLimit > 0 ? "每个客户每天最多获取" + state.general.dailyLimit + "积分" : "暂无设置"; }
+    function limitText() { return state.general.dailyLimit > 0 ? "每个用户每天最多获取" + state.general.dailyLimit + "积分" : "暂无设置"; }
     function go(view, extra) {
       state.view = view;
       if (extra) Object.keys(extra).forEach(function (k) { state[k] = extra[k]; });
@@ -365,12 +381,11 @@
           radio(1, "长期有效", "") +
           radio(2, "自然年清零所有积分", "每年1月1日清空所有积分");
       } else if (d.kind === "limit") {
-        html += "<h2>消费获取的积分上限</h2><div class=\"row\"><label><input type=\"checkbox\" id=\"limit-on\"" + (d.form.enabled ? " checked" : "") + "> " + (d.form.enabled ? "每个客户每天通过消费最多" : "每个客户每天不赠送订单积分") + "</label>" +
+        html += "<h2>获取的积分上限</h2><div class=\"row\"><label class=\"checkline\"><input type=\"checkbox\" id=\"limit-on\"" + (d.form.enabled ? " checked" : "") + ">" + (d.form.enabled ? "每个用户每天最多获得" : "每个用户每天不赠送订单积分") + "</label>" +
           '<input class="num" id="limit-num" inputmode="numeric" aria-label="每日消费积分上限" value="' + esc(d.form.dailyLimit) + '"' + (d.form.enabled ? "" : " disabled") + "><span>积分</span></div>" +
-          (d.errors.limit ? '<p class="err">' + esc(d.errors.limit) + "</p>" : "") +
-          '<p class="tip">仅针对每购买金额X元、每成功交易X笔赠送的积分有效</p>';
+          (d.errors.limit ? '<p class="err">' + esc(d.errors.limit) + "</p>" : "");
       } else if (d.kind === "issue" && d.group.tiers) {
-        html += "<h2>" + esc(d.group.title) + "</h2>";
+        html += "<h2>" + esc(d.group.dialogTitle || d.group.title) + "</h2>";
         if (!d.tiers.length) html += '<p class="tip">还没有时间段</p>';
         d.tiers.forEach(function (tier, i) {
           html += '<div class="row" data-tier="' + i + '"><span>满</span><input class="num" data-min aria-label="分钟" value="' + esc(tier.minutes) + '"><span>分钟，记</span><input class="num" data-pts aria-label="积分" value="' + esc(tier.points) + '"><span>积分</span><button type="button" class="linkish" data-act="tier-del" data-i="' + i + '">删除</button></div>';
@@ -379,7 +394,7 @@
         if (d.errors.form) html += '<p class="err">' + esc(d.errors.form) + "</p>";
         html += '<button type="button" class="linkish tier-add" data-act="tier-add">添加时间段</button>';
       } else if (d.kind === "issue") {
-        html += "<h2>" + esc(d.group.title) + "</h2>";
+        html += "<h2>" + esc(d.group.dialogTitle || d.group.title) + "</h2>";
         html += '<div class="row">' + d.group.fields.map(function (f) {
           return (f.prefix ? "<label>" + esc(f.prefix) + "</label>" : "") +
             '<input class="num" data-ik="' + f.key + '" aria-label="' + esc(f.label) + '" value="' + esc(d.form[f.key]) + '">' +
@@ -401,7 +416,7 @@
       mask.hidden = false;
     }
     function radio(val, label, desc) {
-      return '<label class="radio"><input type="radio" name="validity" value="' + val + '"' + (Number(dialog.form.validity) === val ? " checked" : "") + "> <b>" + label + "</b>" + (desc ? "<span>" + desc + "</span>" : "") + "</label>";
+      return '<label class="radio"><input type="radio" name="validity" value="' + val + '"' + (Number(dialog.form.validity) === val ? " checked" : "") + '><span class="radio-copy"><b>' + label + "</b>" + (desc ? "<span>" + desc + "</span>" : "") + "</span></label>";
     }
     function closeDialog() {
       dialog = null;
