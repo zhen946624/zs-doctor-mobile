@@ -404,6 +404,12 @@ label.sub { display: block; }
 .point-hero { text-align: center; padding: 10px 0 2px; }
 .point-hero b { display: block; font-size: 26px; font-weight: 750; line-height: 1.25; color: #2f261f; }
 .point-hero span { color: var(--sub); font-size: 12px; }
+.point-hint { flex: none; font-size: 13px; font-weight: 400; line-height: 1.35; color: #c4b6a8; white-space: nowrap; }
+.point-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 14px 8px; }
+.screen:not(.fill) > .point-line,
+.card > .point-line,
+.dock .point-line { margin: 0 0 8px; }
+.point-line > span:first-child { font-size: 16px; font-weight: 650; line-height: 1.35; color: #3a2e26; }
 .point-plus { color: #c45c24; font-weight: 650; }
 .point-minus { color: #8a7568; font-weight: 650; }
 .seg { background: #f6f1ea; border-radius: 999px; }
