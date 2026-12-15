@@ -401,6 +401,11 @@ label.sub { display: block; }
 .stats.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .stats.cols3 > * { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .stats.cols3 b { font-size: 22px; line-height: 1.25; white-space: nowrap; }
+.point-hero { text-align: center; padding: 10px 0 2px; }
+.point-hero b { display: block; font-size: 26px; font-weight: 750; line-height: 1.25; color: #2f261f; }
+.point-hero span { color: var(--sub); font-size: 12px; }
+.point-plus { color: #c45c24; font-weight: 650; }
+.point-minus { color: #8a7568; font-weight: 650; }
 .seg { background: #f6f1ea; border-radius: 999px; }
 .seg button.on { background: #fff; box-shadow: 0 2px 8px rgba(176, 132, 72, .12); }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }

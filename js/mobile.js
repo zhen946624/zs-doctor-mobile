@@ -160,6 +160,7 @@
     skill: "",
     intro: "",
     wallet: 1860,
+    pointTab: "全部",
     patientQ: "",
     classicQ: "",
     classicType: "全部",
@@ -441,7 +442,8 @@
     const body = `<input class="control" data-bind="consultQ" data-render="1" placeholder="搜索患者或主诉" value="${esc(S.consultQ)}"/><div class="card consult-card"><div class="qgrid">${quick.map(([k, n, g], i) => `<button class="${quickOn(k) ? "on" : ""}" data-act="cquick" data-k="${k}"><span class="tile t${i}">${g}</span>${n}</button>`).join("")}</div><div class="utabs">${[["ing", "问诊中"], ["wait", "待接诊"], ["end", "已结束"]].map(([k, n]) => `<button class="${S.consultTab === k ? "on" : ""}" data-act="ctab" data-k="${k}">${n}${k === "wait" && S.patients.filter((p) => p.status === "待接诊").length ? " " + S.patients.filter((p) => p.status === "待接诊").length : ""}</button>`).join("")}</div><div class="utabs subline">${[["all", "全部"], ["unread", "未读"], ["marked", "已标记"]].map(([k, n]) => `<button class="${S.consultRead === k ? "on" : ""}" data-act="cread" data-k="${k}">${n}</button>`).join("")}</div>${list.length ? list.map((p) => `<button class="consult-row" data-act="cpick" data-id="${p.id}"><span class="pav">${esc(p.name.slice(0, 1))}</span><div class="grow"><div class="between"><b>${esc(p.name)}</b><span class="sub">${esc(p.left || "")}</span></div><div class="sub">${esc(p.gender)} ${p.age}岁 · ${esc(p.complaint)}</div><div class="row" style="margin-top:6px">${tag(p.status)} ${p.flag === "rx" ? '<span class="tag brand">待开方</span>' : ""} ${p.unread ? '<span class="tag danger">未读</span>' : ""} ${p.marked ? '<span class="tag brand">已标记</span>' : ""}</div></div>${p.status === "待接诊" ? `<span class="btn btn-primary" data-act="accept" data-id="${p.id}">接诊</span>` : ""}</button>`).join("") : `<div class="empty">暂无新咨询</div>`}</div>`;
     const searchIco = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>`;
     const bookIco = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5.5h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 6 5.5z"/><path d="M6 5.5v13"/><circle cx="13.2" cy="10.2" r="1.7"/><path d="M10.6 14.6c.4-1.3 1.3-2 2.6-2s2.2.7 2.6 2"/></svg>`;
-    return frame({ title: "咨询", tab: "consult", side: `<a class="nav-ico" href="#/search" aria-label="搜索">${searchIco}</a><a class="nav-ico" href="#/patient/book" aria-label="通讯录">${bookIco}</a>`, body });
+    const fromEarn = S.trail.length && S.trail[S.trail.length - 1] === "/points/earn";
+    return frame(Object.assign({ title: "咨询", side: `<a class="nav-ico" href="#/search" aria-label="搜索">${searchIco}</a><a class="nav-ico" href="#/patient/book" aria-label="通讯录">${bookIco}</a>`, body }, fromEarn ? { back: "/points/earn" } : { tab: "consult" }));
   }
   function viewChat(id) {
     const p = patient(id);
@@ -829,7 +831,7 @@
     S.cloneBack = "";
     const groups = [
       [["个人信息", "/profile"], ["我的资质", "/aptitude"], ["工作室设置", "/studio-set"]],
-      [["我的患者", "/patient"], ["我的订单", "/order"], ["我的绩效", "/income"], ["个人医案", "/case"], ["诊疗工具", "/care"], ["患教内容", "/article"], ["通知", "/notify"], ["系统设置", "/setting"]]
+      [["我的患者", "/patient"], ["我的订单", "/order"], ["我的绩效", "/income"], ["我的积分", "/points"], ["个人医案", "/case"], ["诊疗工具", "/care"], ["患教内容", "/article"], ["通知", "/notify"], ["系统设置", "/setting"]]
     ];
     const n = D.ranges["月"];
     return frame({ title: "我的", tab: "mine", body: `<div class="profile"><div class="studio-head"><a class="row" href="#/profile" style="color:inherit"><span class="avatar">${esc(D.doctor.name.slice(0, 1))}</span><div><b>${esc(D.doctor.name)}</b><div class="sub">${esc(D.doctor.title)} · ${esc(D.doctor.org)} · 中医科</div></div>${tag(D.doctor.cert)}</a></div><div class="stats"><a href="#/stat/patient"><b>${n.patients}</b><span>患者</span></a><a href="#/stat/rx"><b>${n.solution}</b><span>处方</span></a><a href="#/income"><b>¥${n.income}</b><span>收入</span></a></div></div>${groups.map((items) => `<div class="card"><div class="menu">${items.map(([name, href]) => `<a href="#${href}">${name}<span>›</span></a>`).join("")}</div></div>`).join("")}` });
@@ -997,6 +999,59 @@
     const rows = inside.map((p) => `<div class="cell"><span class="pav">${esc(p.name.slice(0, 1))}</span><span style="flex:1"><b>${esc(p.name)}</b></span><button class="btn btn-text" data-act="group-remove" data-id="${p.id}" data-name="${esc(name)}">移出</button></div>`).join("") || `<p class="sub">组里还没有患者</p>`;
     const add = outside.map((p) => `<button class="chip" data-act="group-add" data-id="${p.id}" data-name="${esc(name)}">${esc(p.name)}</button>`).join("");
     return frame({ title: name, back: "/patient/tags", body: `<div class="card"><b>组内患者</b>${rows}</div><div class="card"><b>加入患者</b><div class="chips">${add || `<span class="sub">患者都在这个组里了</span>`}</div></div><button class="btn btn-danger btn-block" data-act="group-del-ask" data-name="${esc(name)}">删除分组</button>` });
+  }
+  function pointRows() {
+    return [
+      { id: "pt1", name: "完成图文问诊", time: "2026-12-14 18:20", delta: 10, dir: "获得" },
+      { id: "pt2", name: "开出处方", time: "2026-12-13 11:06", delta: 20, dir: "获得" },
+      { id: "pt3", name: "兑换问诊优惠", time: "2026-12-12 09:40", delta: 20, dir: "使用" },
+      { id: "pt4", name: "发布患教文章", time: "2026-12-10 16:12", delta: 15, dir: "获得" },
+      { id: "pt5", name: "患者好评", time: "2026-12-08 20:03", delta: 5, dir: "获得" },
+      { id: "pt6", name: "完善擅长", time: "2026-12-06 14:22", delta: 30, dir: "获得" },
+      { id: "pt7", name: "完成图文问诊", time: "2026-11-28 09:10", delta: 10, dir: "获得" }
+    ];
+  }
+  function pointWays() {
+    return [
+      { id: "consult", name: "完成问诊", point: 10, rule: "每完成一次图文、电话或视频问诊，记 10 积分。", href: "/consult", go: "去咨询" },
+      { id: "rx", name: "开出处方", point: 20, rule: "处方发送成功后记 20 积分。", href: "/rx", go: "去开方" },
+      { id: "article", name: "发布患教文章", point: 15, rule: "患教文章保存成功后记 15 积分。", href: "/article", go: "去写文章" },
+      { id: "follow", name: "发起随访", point: 8, rule: "随访发出后记 8 积分。", href: "/follow", go: "去随访" },
+      { id: "cert", name: "完善证照", point: 50, rule: "证照提交审核后发放一次，不重复记。", href: "/certs", go: "去完善" },
+      { id: "praise", name: "患者好评", point: 5, rule: "问诊结束后，患者给出好评时记 5 积分。", href: "", go: "" }
+    ];
+  }
+  function pointSum() {
+    const rows = pointRows();
+    const earned = rows.filter((r) => r.dir === "获得").reduce((sum, r) => sum + r.delta, 0);
+    const used = rows.filter((r) => r.dir === "使用").reduce((sum, r) => sum + r.delta, 0);
+    const month = rows.filter((r) => r.dir === "获得" && String(r.time).indexOf("2026-12") === 0).reduce((sum, r) => sum + r.delta, 0);
+    return { earned, used, month, balance: earned - used };
+  }
+  function pointSign(row) {
+    const sign = row.dir === "使用" ? "-" : "+";
+    return `<b class="${row.dir === "使用" ? "point-minus" : "point-plus"}">${sign}${row.delta}</b>`;
+  }
+  function viewPoints() {
+    const n = pointSum();
+    return frame({ title: "积分汇总", back: "/mine", body: `<div class="card"><div class="point-hero"><b>${n.balance}</b><span>当前积分</span></div><div class="stats cols3"><div><b>${n.earned}</b><span>累计获得</span></div><div><b>${n.used}</b><span>已使用</span></div><div><b>${n.month}</b><span>本月获得</span></div></div><p class="note">积分不能提现，和绩效、钱包分开记。</p></div><div class="card"><div class="menu"><a href="#/points/log">积分明细<span>›</span></a><a href="#/points/earn">获取积分的途径<span>›</span></a></div></div>` });
+  }
+  function viewPointLog() {
+    const tab = S.pointTab === "获得" || S.pointTab === "使用" ? S.pointTab : "全部";
+    const rows = pointRows().filter((r) => tab === "全部" || r.dir === tab);
+    const chips = ["全部", "获得", "使用"].map((t) => `<button class="chip${tab === t ? " on" : ""}" data-act="point-tab" data-k="${t}">${t}</button>`).join("");
+    const list = rows.map((r) => `<div class="kv"><span>${esc(r.name)}<span class="sub" style="display:block">${esc(r.time)}</span></span>${pointSign(r)}</div>`).join("") || `<div class="empty hint">这一类还没有记录</div>`;
+    return frame({ title: "积分明细", back: "/points", body: `<div class="chips">${chips}</div><div class="card">${list}</div>` });
+  }
+  function viewPointEarn() {
+    const rows = pointWays().map((w) => `<button data-act="point-way" data-id="${w.id}">${esc(w.name)}<span class="point-plus">+${w.point}</span></button>`).join("");
+    return frame({ title: "获取积分的途径", back: "/points", body: `<p class="note">做完对应的事之后计入。这里只展示规则，不会真实发放。</p><div class="card"><div class="menu">${rows}</div></div>` });
+  }
+  function openPointWay(id) {
+    const w = pointWays().find((x) => x.id === id);
+    if (!w) return;
+    const goBtn = w.href ? `<button class="btn btn-primary btn-block" data-act="point-go" data-href="${esc(w.href)}">${esc(w.go)}</button>` : `<button class="btn btn-primary btn-block" data-act="close">知道了</button>`;
+    openModal(w.name, `<p class="sub">完成后 +${w.point} 积分。</p><p>${esc(w.rule)}</p>`, goBtn);
   }
   function viewIncome() {
     const n = D.ranges["月"];
@@ -1361,6 +1416,9 @@
     else if (r.name === "order" && id === "for") { if (S.orderFor !== r.rest[1]) { S.orderFor = r.rest[1]; S.orderTab = "全部"; } html = viewOrders(r.rest[1]); }
     else if (r.name === "order" && id) html = viewOrderDetail(id);
     else if (r.name === "order") { S.orderFor = ""; html = viewOrders(); }
+    else if (r.name === "points" && id === "log") html = viewPointLog();
+    else if (r.name === "points" && id === "earn") html = viewPointEarn();
+    else if (r.name === "points") html = viewPoints();
     else if (r.name === "income") html = viewIncome();
     else if (r.name === "wallet") html = viewWallet();
     else if (r.name === "pharmacist") html = viewPharmacist();
@@ -1418,6 +1476,7 @@
     if (r.name === "article") return !id ? "article" : (id === "new" || id === "edit" ? "article-edit" : "article-detail");
     if (r.name === "case") return !id ? "case" : (id === "new" || id === "edit" ? "case-edit" : "case-detail");
     if (r.name === "notify") return id ? "notify-detail" : "notify";
+    if (r.name === "points") return id === "log" ? "points-log" : (id === "earn" ? "points-earn" : "points");
     if (r.name === "order") return !id ? "order" : (id === "for" ? "order-for" : "order-detail");
     if (r.name === "report") return id ? "report-detail" : "report";
     if (r.name === "agent") return "agent-" + (id || "ability");
@@ -1446,6 +1505,7 @@
     let reply = "收到。每天 9:00–21:00 会尽快回复。这里是原型，不会真正联系人工。";
     if (/证照|认证|资质/.test(msg)) reply = "证照在「我的 - 个人信息」里提交。资料齐了，一般 24 小时内审核。";
     else if (/开方|诊金|药材|药房/.test(msg)) reply = "从工作室进入开方。诊金、药房和每一味的煎法，都可以在开方页里改。";
+    else if (/积分/.test(msg)) reply = "积分在「我的 - 我的积分」。汇总、明细和获取途径都在那里，不能提现。";
     else if (/绩效|钱包|到账/.test(msg)) reply = "绩效在「我的 - 我的绩效」，进出账在钱包账单。到账时间以账单为准。";
     else if (/图片|拍照/.test(msg)) reply = "图片收到了。需要的话再补一句具体问题。";
     S.serviceMsgs.push({ kind: "text", me: true, text: msg });
@@ -2219,6 +2279,9 @@
     if (act === "agent-try") { S.cloneBack = "/classic"; S.classicTab = "digit"; go("/clone"); return; }
     if (act === "classic-rx") { S.rx.note = "参考方剂：" + raw.dataset.name + "。剂量由医师酌定。"; toast("已写入医嘱"); go("/rx/online"); return; }
     if (act === "otab") { S.orderTab = raw.dataset.k; render(); return; }
+    if (act === "point-tab") { S.pointTab = raw.dataset.k || "全部"; render(); return; }
+    if (act === "point-way") { openPointWay(id); return; }
+    if (act === "point-go") { const href = raw.dataset.href || ""; S.modal = null; if (href) go(href); else render(); return; }
     if (act === "withdraw") { if (S.wallet < 100) { toast("不足 100"); return; } openModal("提现", `<p>将向${esc(S.bank.bank)}尾号 ${esc(String(S.bank.no).replace(/\s/g, "").slice(-4))} 提现 ¥100。到账时间以银行为准，原型不会真实打款。</p>`, `<button class="btn btn-ghost" data-act="close">取消</button><button class="btn btn-primary" data-act="withdraw-yes">确认提现</button>`, "center"); return; }
     if (act === "save-paycode") { const amount = ((document.getElementById("pay-amount") || {}).value || "").trim(); const note = ((document.getElementById("pay-note") || {}).value || "").trim(); if (amount && !/^\d+(\.\d{1,2})?$/.test(amount)) { toast("金额请填数字"); return; } S.paycode.amount = amount; S.paycode.note = note; toast("收款说明已保存"); return; }
     if (act === "save-bank") { const name = ((document.getElementById("bank-name") || {}).value || "").trim(); const bank = ((document.getElementById("bank-bank") || {}).value || "").trim(); const no = ((document.getElementById("bank-no") || {}).value || "").replace(/\s/g, ""); if (!name || !bank) { toast("请填写开户名和银行"); return; } if (!/^\d{16,19}$/.test(no)) { toast("请填写 16 到 19 位卡号"); return; } S.bank = { name, bank, no }; S.bankReview = true; shareSnapshot(); toast("收款卡已提交审核"); go("/bank"); return; }
