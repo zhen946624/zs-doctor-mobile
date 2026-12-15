@@ -22,6 +22,11 @@
     .main { flex: 1; min-width: 0; padding: 20px 24px 40px; }
     .head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
     .head h1 { margin: 0; font-size: 20px; font-weight: 650; }
+    .head-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .doctor-entry { height: 28px; padding: 0 12px; border-radius: 8px; background: #fff4e8; color: #c45c24; font-size: 13px; line-height: 28px; }
+    .mode { display: flex; background: #f6f1e8; border-radius: 8px; padding: 3px; }
+    .mode button { border: 0; background: transparent; color: #6d5b4e; height: 28px; padding: 0 10px; border-radius: 6px; }
+    .mode button.on { background: #fff; color: #c45c24; box-shadow: 0 1px 2px rgba(90, 55, 20, .08); }
     .crumb { border: 0; background: transparent; color: #c45c24; padding: 0; }
     .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
     .tab { border: 0; background: transparent; height: 36px; padding: 0 14px; border-radius: 10px; color: #8a7568; }
@@ -299,6 +304,9 @@
       else html = viewUsers();
       document.getElementById("main").innerHTML = html;
     }
+    function headTools() {
+      return '<div class="head-tools"><a class="doctor-entry" href="mobile.html">医生端</a><div class="mode"><button type="button" class="on">仅界面</button><button type="button">界面 + 产品说明文档</button></div></div>';
+    }
     function viewRules() {
       var tab = state.tab;
       var body = "";
@@ -317,7 +325,7 @@
           '<div class="set"><div><h3>积分兑换</h3><p>医生可用积分兑换问诊券。问诊券只减免问诊费用，不能提现，也不能兑换商品。兑换规则由下方的兑换问诊券设置决定。</p></div></div>' +
           '<div class="set"><div style="width:100%"><h3>兑换问诊券</h3><div class="cash"><span>兑换1张问诊券需要</span><input id="ex-points" inputmode="numeric" maxlength="6" aria-label="兑换1张问诊券需要的积分" value="' + esc(ex.points) + '"><span>积分，减免</span><input id="ex-amount" inputmode="numeric" maxlength="6" aria-label="问诊券减免金额" value="' + esc(ex.amount) + '"><span>元</span><button type="button" class="btn primary" data-act="save-exchange">确定</button></div><p class="tip">积分和减免金额都必须大于等于 1。未设置时，不能兑换问诊券。</p><p class="err" id="ex-err"></p></div></div></div>';
       }
-      return '<div class="head"><h1>积分管理</h1></div><div class="tabs">' +
+      return '<div class="head"><h1>积分管理</h1>' + headTools() + '</div><div class="tabs">' +
         tabBtn("general", "积分通用设置") + tabBtn("issue", "积分发放") + tabBtn("spend", "积分消费") +
         "</div>" + body;
     }
@@ -342,7 +350,7 @@
           '<td><div class="ops"><button type="button" class="linkish" data-act="adjust" data-id="' + u.id + '">调整积分</button><i></i><button type="button" class="linkish" data-act="detail" data-id="' + u.id + '">积分明细</button></div></td></tr>';
       }).join("");
       var arrow = state.sort === "asc" ? " ↑" : state.sort === "desc" ? " ↓" : "";
-      return '<div class="head"><h1>用户积分管理</h1></div>' +
+      return '<div class="head"><h1>用户积分管理</h1>' + headTools() + '</div>' +
         '<form class="search" data-act="search">' +
         field("用户ID", "id", "请输入用户ID", state.query.id) +
         field("用户昵称", "nickname", "请输入用户昵称", state.query.nickname) +
@@ -368,7 +376,7 @@
         var sign = r.amount > 0 ? "+" : "";
         return "<tr><td>" + esc(u.mobile || "-") + '</td><td><div class="who"><span class="av">' + esc((u.nickname || "用").slice(0, 1)) + '</span><span class="meta"><b>' + esc(u.nickname || "-") + "</b></span></div></td><td class=\"" + cls + "\">" + sign + r.amount + "</td><td>" + esc(r.transactionName || "-") + "</td><td>" + esc(r.remark || "-") + "</td><td>" + esc(r.createTime) + "</td></tr>";
       }).join("");
-      return '<div class="head"><button type="button" class="crumb" data-act="nav" data-to="users">返回</button><h1>用户积分明细</h1></div>' +
+      return '<div class="head"><button type="button" class="crumb" data-act="nav" data-to="users">返回</button><h1>用户积分明细</h1>' + headTools() + '</div>' +
         '<form class="search" data-act="dsearch"><label>创建时间<input type="date" data-dq="start" value="' + esc(state.detailQuery.start) + '"></label><span>至</span><label><input type="date" data-dq="end" value="' + esc(state.detailQuery.end) + '"></label><div class="actions"><button type="button" class="btn" data-act="dreset">重置</button><button class="btn primary" type="submit">搜索</button></div></form>' +
         '<div class="table-wrap"><table><thead><tr><th>手机号</th><th>昵称</th><th>积分值</th><th>类型</th><th>产品描述</th><th>创建时间</th></tr></thead><tbody>' +
         (body || '<tr><td colspan="6" class="empty">暂无积分记录</td></tr>') +
