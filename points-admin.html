@@ -39,10 +39,11 @@
     .linkish:disabled { color: #c4b6a8; cursor: default; }
     .example { position: relative; display: inline-block; }
     .pop { position: absolute; left: 0; top: 28px; z-index: 2; width: 320px; padding: 12px 14px; background: #fff; border: 1px solid #efe4d6; border-radius: 12px; color: #3a2e26; line-height: 1.6; text-align: left; }
-    .cash { display: flex; align-items: center; gap: 10px; }
+    .cash { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
     .cash input, .field input, .search input, .dlg input { height: 32px; border: 1px solid #efe4d6; border-radius: 8px; padding: 0 10px; background: #fff; }
     .cash input { width: 120px; }
     .tip { margin: 8px 0 0; font-size: 13px; color: #8a7568; }
+    .set .tip { margin: 16px 0 0; line-height: 1.6; }
     .err { margin: 6px 0 0; font-size: 13px; color: #c45c24; }
     .search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; background: #fff; border-radius: 22px; padding: 16px 20px; margin-bottom: 12px; }
     .search label, .field label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #8a7568; }
@@ -112,22 +113,27 @@
     var groups = [
       { key: "online", title: "每日在线时长", tiers: true, fields: [] },
       { key: "consult", title: "完成图文问诊", fields: [
-        { key: "consult", label: "问诊积分", prefix: "每完成一次图文问诊，记", unit: "积分" }
+        { key: "consult", label: "问诊积分", prefix: "每完成一次图文问诊，记", unit: "积分" },
+        { key: "consultLimit", label: "每天限制图文问诊次数", prefix: "每天限制图文问诊次数", unit: "次", newline: true, min: 1 }
       ]},
       { key: "rx", title: "开出处方", fields: [
-        { key: "rx", label: "处方积分", prefix: "处方发送成功后，记", unit: "积分" }
+        { key: "rx", label: "处方积分", prefix: "处方发送成功后，记", unit: "积分" },
+        { key: "rxLimit", label: "每天限制次数", prefix: "每天限制次数", unit: "次", newline: true, min: 1 }
       ]},
       { key: "article", title: "发布患教文章", fields: [
-        { key: "article", label: "文章积分", prefix: "患教文章保存成功后，记", unit: "积分" }
+        { key: "article", label: "文章积分", prefix: "患教文章保存成功后，记", unit: "积分" },
+        { key: "articleLimit", label: "每天限制次数", prefix: "每天限制次数", unit: "次", newline: true, min: 1 }
       ]},
       { key: "praise", title: "患者好评", fields: [
-        { key: "praise", label: "好评积分", prefix: "问诊结束后患者给出好评，记", unit: "积分" }
+        { key: "praise", label: "好评积分", prefix: "问诊结束后患者给出好评，记", unit: "积分" },
+        { key: "praiseLimit", label: "每天限制次数", prefix: "每天限制次数", unit: "次", newline: true, min: 1 }
       ]},
       { key: "skill", title: "完善擅长", note: "，只记一次", fields: [
         { key: "skill", label: "擅长积分", prefix: "擅长保存后记", unit: "积分" }
       ]},
       { key: "follow", title: "发起随访", fields: [
-        { key: "follow", label: "随访积分", prefix: "随访发出后，记", unit: "积分" }
+        { key: "follow", label: "随访积分", prefix: "随访发出后，记", unit: "积分" },
+        { key: "followLimit", label: "每天限制次数", prefix: "每天限制次数", unit: "次", newline: true, min: 1 }
       ]},
       { key: "cert", title: "完善证照", note: "，只记一次", fields: [
         { key: "cert", label: "证照积分", prefix: "证照提交审核后记", unit: "积分" }
@@ -136,14 +142,16 @@
         { key: "intro", label: "简介积分", prefix: "简介保存后记", unit: "积分" }
       ]},
       { key: "invite", title: "邀请好友", dialogTitle: "邀请好友积分设置", fields: [
-        { key: "inviteUser", label: "邀请好友赠送积分", prefix: "邀请好友赠送", unit: "积分" }
+        { key: "inviteUser", label: "邀请好友赠送积分", prefix: "邀请好友赠送", unit: "积分" },
+        { key: "inviteLimit", label: "每天限制次数", prefix: "每天限制次数", unit: "次", newline: true, min: 1 }
       ]},
       { key: "share", title: "分享", dialogTitle: "分享积分设置", fields: [
         { key: "shareUrl", label: "分享链接赠送积分", prefix: "分享链接赠送", suffix: "积分，" },
-        { key: "shareCount", label: "每日可获取次数", prefix: "每日可获取", unit: "次" }
+        { key: "shareCount", label: "每日可获取次数", prefix: "每日可获取", unit: "次" },
+        { key: "shareLimit", label: "每天限制次数", prefix: "每天限制次数", unit: "次", newline: true, min: 1 }
       ]}
     ];
-    var issueDefaults = { consult: 10, rx: 20, article: 15, praise: 5, skill: 30, follow: 8, cert: 50, intro: 30, inviteUser: 10, shareUrl: 10, shareCount: 3 };
+    var issueDefaults = { consult: 10, consultLimit: 20, rx: 20, rxLimit: 20, article: 15, articleLimit: 20, praise: 5, praiseLimit: 20, skill: 30, follow: 8, followLimit: 20, cert: 50, intro: 30, inviteUser: 10, inviteLimit: 20, shareUrl: 10, shareCount: 3, shareLimit: 20 };
     function freshIssue() {
       return Object.assign({ onlineTiers: [{ minutes: 30, points: 10 }] }, issueDefaults);
     }
@@ -162,7 +170,7 @@
         records[u.id] = [
           { createTime: "2026-12-14 09:" + String(10 + i).padStart(2, "0") + ":00", amount: 10, transactionName: "购买商品", remark: "购买商品每满100元，赠送10积分" },
           { createTime: "2026-12-12 08:02:00", amount: 5, transactionName: "签到", remark: "签到赠送5积分" },
-          { createTime: "2026-12-02 19:40:00", amount: -20, transactionName: "积分抵扣", remark: "订单使用积分抵扣" }
+          { createTime: "2026-12-02 19:40:00", amount: -20, transactionName: "兑换问诊券", remark: "消耗20积分，兑换1张减20元问诊券" }
         ];
       });
       return {
@@ -170,6 +178,7 @@
         general: { validity: 1, dailyLimit: 30 },
         issue: freshIssue(),
         cash: "100",
+        exchange: { points: "20", amount: "20" },
         users: users, records: records,
         query: { id: "", nickname: "", mobile: "" },
         sort: "", page: 1, pageSize: 5, selected: [],
@@ -200,6 +209,19 @@
         }
       }
     } catch (e) {}
+    if (!state.exchange) state.exchange = { points: "20", amount: "20" };
+    if (state.exchange.points == null || state.exchange.points === "") state.exchange.points = "20";
+    if (state.exchange.amount == null || state.exchange.amount === "") state.exchange.amount = "20";
+    state.exchange.points = String(state.exchange.points);
+    state.exchange.amount = String(state.exchange.amount);
+    Object.keys(state.records || {}).forEach(function (id) {
+      (state.records[id] || []).forEach(function (r) {
+        if (r.transactionName === "积分抵扣" || r.remark === "订单使用积分抵扣") {
+          r.transactionName = "兑换问诊券";
+          r.remark = "消耗" + Math.abs(r.amount) + "积分，兑换1张减" + state.exchange.amount + "元问诊券";
+        }
+      });
+    });
     var dialog = null;
 
     function save() { sessionStorage.setItem(KEY, JSON.stringify(state)); }
@@ -219,10 +241,16 @@
         return tiers.map(function (t) { return "满" + t.minutes + "分钟，记" + t.points + "积分"; });
       }
       var t = state.issue;
-      var text = g.fields.map(function (f) {
-        return (f.prefix || "") + t[f.key] + (f.suffix || f.unit || "");
-      }).join("") + (g.note || "");
-      return [text];
+      var lines = [];
+      var line = "";
+      g.fields.forEach(function (f) {
+        var piece = (f.prefix || "") + t[f.key] + (f.suffix || f.unit || "");
+        if (f.newline && line) { lines.push(line); line = piece; }
+        else line += piece;
+      });
+      if (g.note) line += g.note;
+      if (line) lines.push(line);
+      return lines;
     }
     function validityText() { return state.general.validity === 2 ? "1月1日清零所有积分" : "长期有效"; }
     function limitText() { return state.general.dailyLimit > 0 ? "每个用户每天最多获取" + state.general.dailyLimit + "积分" : "暂无设置"; }
@@ -284,11 +312,10 @@
           return setting(g.title, linesOf(g).map(esc).join("<br>"), "issue", g.key);
         }).join("") + "</div>";
       } else {
+        var ex = state.exchange;
         body = '<div class="card">' +
-          '<div class="set"><div><h3>积分抵扣</h3><p>用户购买付费商品时，可选择使用积分抵扣支付金额，积分商品不能使用。抵扣比例由下方的积分抵现设置决定。 <span class="example"><button type="button" class="linkish" data-act="example">查看示例</button>' +
-          (state.example ? '<span class="pop">订单金额 100 元，设置为 10 积分等于 1 元。用户在确认订单页打开积分抵扣后，可使用 1000 积分抵扣 100 元，实付可以是 0 元。开关默认关闭。</span>' : "") +
-          "</span></p></div></div>" +
-          '<div class="set"><div style="width:100%"><h3>积分抵现设置</h3><div class="cash"><span>1元等于多少积分</span><input id="cash" inputmode="numeric" maxlength="6" value="' + esc(state.cash) + '"><button type="button" class="btn primary" data-act="save-cash">确定</button></div><p class="tip">积分设置必须大于等于 1，建议 1元=100个积分。未设置时，用户不能使用积分抵扣。</p><p class="err" id="cash-err"></p></div></div></div>';
+          '<div class="set"><div><h3>积分兑换</h3><p>医生可用积分兑换问诊券。问诊券只减免问诊费用，不能提现，也不能兑换商品。兑换规则由下方的兑换问诊券设置决定。</p></div></div>' +
+          '<div class="set"><div style="width:100%"><h3>兑换问诊券</h3><div class="cash"><span>兑换1张问诊券需要</span><input id="ex-points" inputmode="numeric" maxlength="6" aria-label="兑换1张问诊券需要的积分" value="' + esc(ex.points) + '"><span>积分，减免</span><input id="ex-amount" inputmode="numeric" maxlength="6" aria-label="问诊券减免金额" value="' + esc(ex.amount) + '"><span>元</span><button type="button" class="btn primary" data-act="save-exchange">确定</button></div><p class="tip">积分和减免金额都必须大于等于 1。未设置时，不能兑换问诊券。</p><p class="err" id="ex-err"></p></div></div></div>';
       }
       return '<div class="head"><h1>积分管理</h1></div><div class="tabs">' +
         tabBtn("general", "积分通用设置") + tabBtn("issue", "积分发放") + tabBtn("spend", "积分消费") +
@@ -395,11 +422,16 @@
         html += '<button type="button" class="linkish tier-add" data-act="tier-add">添加时间段</button>';
       } else if (d.kind === "issue") {
         html += "<h2>" + esc(d.group.dialogTitle || d.group.title) + "</h2>";
-        html += '<div class="row">' + d.group.fields.map(function (f) {
-          return (f.prefix ? "<label>" + esc(f.prefix) + "</label>" : "") +
+        var rowOpen = false;
+        d.group.fields.forEach(function (f) {
+          if (f.newline && rowOpen) { html += "</div>"; rowOpen = false; }
+          if (!rowOpen) { html += '<div class="row">'; rowOpen = true; }
+          html += (f.prefix ? "<label>" + esc(f.prefix) + "</label>" : "") +
             '<input class="num" data-ik="' + f.key + '" aria-label="' + esc(f.label) + '" value="' + esc(d.form[f.key]) + '">' +
             "<span>" + esc(f.suffix || f.unit || "") + "</span>";
-        }).join("") + (d.group.note ? "<span>" + esc(d.group.note) + "</span>" : "") + "</div>";
+        });
+        if (d.group.note) html += "<span>" + esc(d.group.note) + "</span>";
+        if (rowOpen) html += "</div>";
         d.group.fields.forEach(function (f) {
           if (d.errors[f.key]) html += '<p class="err">' + esc(d.errors[f.key]) + "</p>";
         });
@@ -544,8 +576,7 @@
       if (!el) return;
       var act = el.dataset.act;
       if (act === "nav") { go(el.dataset.to === "rules" ? "rules" : "users"); return; }
-      if (act === "tab") { state.tab = el.dataset.tab; state.example = false; save(); render(); return; }
-      if (act === "example") { state.example = !state.example; save(); render(); return; }
+      if (act === "tab") { state.tab = el.dataset.tab; save(); render(); return; }
       if (act === "open") { openDialog(el.dataset.open, el.dataset.key); return; }
       if (act === "close") { closeDialog(); return; }
       if (act === "ok") { confirmDialog(); return; }
@@ -566,14 +597,18 @@
         paintDialog();
         return;
       }
-      if (act === "save-cash") {
-        var cashInput = document.getElementById("cash");
-        var err = document.getElementById("cash-err");
-        var cashVal = cashInput ? cashInput.value.trim() : "";
-        if (!/^[1-9]\d*$/.test(cashVal)) { err.textContent = "积分设置必须大于等于 1"; return; }
-        state.cash = cashVal;
-        err.textContent = "";
+      if (act === "save-exchange") {
+        var pointsInput = document.getElementById("ex-points");
+        var amountInput = document.getElementById("ex-amount");
+        var err = document.getElementById("ex-err");
+        var points = pointsInput ? pointsInput.value.trim() : "";
+        var amount = amountInput ? amountInput.value.trim() : "";
+        if (!/^[1-9]\d*$/.test(points)) { err.textContent = "兑换积分必须大于等于 1"; return; }
+        if (!/^[1-9]\d*$/.test(amount)) { err.textContent = "减免金额必须大于等于 1"; return; }
+        state.exchange.points = points;
+        state.exchange.amount = amount;
         save();
+        render();
         toast("已保存");
         return;
       }
