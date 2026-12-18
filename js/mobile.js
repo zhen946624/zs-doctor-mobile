@@ -1012,7 +1012,7 @@
       { id: "pt0", name: "每日在线时长满30分钟", time: "2026-12-15 09:30", delta: 10, dir: "获得" },
       { id: "pt1", name: "完成图文问诊", time: "2026-12-14 18:20", delta: 10, dir: "获得" },
       { id: "pt2", name: "开出处方", time: "2026-12-13 11:06", delta: 20, dir: "获得" },
-      { id: "pt3", name: "兑换问诊优惠", time: "2026-12-12 09:40", delta: 20, dir: "使用" },
+      { id: "pt3", name: "兑换某某商品", time: "2026-12-12 09:40", delta: 20, dir: "使用" },
       { id: "pt9", name: "分享", time: "2026-12-11 15:40", delta: 10, dir: "获得" },
       { id: "pt4", name: "发布患教文章", time: "2026-12-10 16:12", delta: 15, dir: "获得" },
       { id: "pt5", name: "患者好评", time: "2026-12-08 20:03", delta: 5, dir: "获得" },
@@ -1048,7 +1048,7 @@
   }
   function viewPoints() {
     const n = pointSum();
-    return frame({ title: "我的积分", back: "/mine", body: `<div class="card"><div class="stats point-sum"><div><b>${n.balance}</b><span>当前积分</span></div><div><b>${n.earned}</b><span>累计获得</span></div><div><b>${n.used}</b><span>已使用</span></div><div><b>${n.month}</b><span>本月获得</span></div></div></div><div class="card"><div class="menu"><a href="#/points/log">积分明细<span>›</span></a><a href="#/points/earn">获取积分的途径<span>›</span></a></div></div>` });
+    return frame({ title: "我的积分", back: "/mine", side: `<button class="btn btn-text nav-mall" data-act="open-point-mall">积分商城</button>`, body: `<div class="card"><div class="stats point-sum"><div><b>${n.balance}</b><span>当前积分</span></div><div><b>${n.earned}</b><span>累计获得</span></div><div><b>${n.used}</b><span>已使用</span></div><div><b>${n.month}</b><span>本月获得</span></div></div></div><div class="card"><div class="menu"><a href="#/points/log">积分明细<span>›</span></a><a href="#/points/earn">获取积分的途径<span>›</span></a></div></div>` });
   }
   function viewPointLog() {
     const tab = S.pointTab === "获得" || S.pointTab === "使用" ? S.pointTab : "全部";
@@ -2293,6 +2293,7 @@
     if (act === "agent-try") { S.cloneBack = "/classic"; S.classicTab = "digit"; go("/clone"); return; }
     if (act === "classic-rx") { S.rx.note = "参考方剂：" + raw.dataset.name + "。剂量由医师酌定。"; toast("已写入医嘱"); go("/rx/online"); return; }
     if (act === "otab") { S.orderTab = raw.dataset.k; render(); return; }
+    if (act === "open-point-mall") { openModal("积分商城", `<p>已打开医事通小程序或 App。</p>`, `<button class="btn btn-primary btn-block" data-act="close">知道了</button>`); return; }
     if (act === "point-tab") { S.pointTab = raw.dataset.k || "全部"; render(); return; }
     if (act === "point-way") { openPointWay(id); return; }
     if (act === "point-go") { const href = raw.dataset.href || ""; S.modal = null; if (href) go(href); else render(); return; }

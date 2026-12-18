@@ -181,7 +181,7 @@
         { createTime: "2026-12-15 09:30:00", amount: 10, transactionName: "每日在线时长满30分钟", remark: "每日在线满30分钟，记10积分" },
         { createTime: "2026-12-14 18:20:00", amount: 10, transactionName: "完成图文问诊", remark: "完成一次图文问诊，记10积分" },
         { createTime: "2026-12-13 11:06:00", amount: 20, transactionName: "开出处方", remark: "处方发送成功，记20积分" },
-        { createTime: "2026-12-12 09:40:00", amount: -20, transactionName: "兑换问诊优惠", remark: "兑换问诊优惠，使用20积分" },
+        { createTime: "2026-12-12 09:40:00", amount: -20, transactionName: "兑换某某商品", remark: "兑换某某商品，使用20积分" },
         { createTime: "2026-12-11 15:40:00", amount: 10, transactionName: "分享", remark: "分享链接赠送10积分" },
         { createTime: "2026-12-10 16:12:00", amount: 15, transactionName: "发布患教文章", remark: "患教文章发布成功，记15积分" },
         { createTime: "2026-12-08 20:03:00", amount: 5, transactionName: "患者好评", remark: "患者好评，记5积分" },
@@ -245,6 +245,14 @@
       if (!rows.some(function (r) { return oldTypes[r.transactionName]; })) return;
       var extra = rows.filter(function (r) { return r.transactionName === "后台调整"; });
       state.records[id] = doctorLedger().map(function (r) { return Object.assign({}, r); }).concat(extra);
+    });
+    Object.keys(state.records || {}).forEach(function (id) {
+      (state.records[id] || []).forEach(function (r) {
+        if (r.transactionName === "兑换问诊优惠") {
+          r.transactionName = "兑换某某商品";
+          r.remark = "兑换某某商品，使用" + Math.abs(r.amount) + "积分";
+        }
+      });
     });
     var dialog = null;
 

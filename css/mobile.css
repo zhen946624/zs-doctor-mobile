@@ -54,6 +54,7 @@ a { color: var(--brand-2); text-decoration: none; }
 .navbar .side > * + * { margin-left: 10px; }
 .navbar .back svg { width: 12px; height: 20px; }
 .navbar .side, .apptitle .side { justify-self: end; min-width: 44px; text-align: right; padding-right: 8px; }
+.navbar .nav-mall { height: 44px; padding: 0; font-size: 14px; font-weight: 400; white-space: nowrap; }
 .navbar .nav-ico { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; vertical-align: middle; }
 .navbar .nav-ico svg { width: 22px; height: 22px; }
 .homebar {
