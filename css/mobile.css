@@ -398,6 +398,7 @@ label.sub { display: block; }
 .stats a { color: inherit; text-decoration: none; border-radius: 12px; padding: 6px 0; }
 .stats a:active { background: #fff4e8; }
 .stats b { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 26px; font-weight: 750; color: #2f261f; }
+.stats .yen { font-size: 15px; font-weight: 400; }
 .stats.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .stats.cols3 > * { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .stats.cols3 b { font-size: 22px; line-height: 1.25; white-space: nowrap; }
