@@ -77,6 +77,10 @@
     .mask { position: fixed; inset: 0; background: rgba(47, 38, 31, .35); display: flex; align-items: center; justify-content: center; padding: 24px; }
     .mask[hidden] { display: none; }
     .dlg { width: min(640px, 100%); max-height: calc(100vh - 48px); overflow: auto; background: #fff; border-radius: 22px; padding: 20px 22px 16px; }
+    .dlg.form { width: min(440px, 100%); }
+    .dlg.form .field { display: flex; flex-direction: column; gap: 16px; }
+    .dlg.form .field input { width: 100%; }
+    .dlg.form .foot { margin-top: 16px; }
     .tier-add { margin: 0 0 8px; }
     .dlg h2 { margin: 0 0 16px; font-size: 17px; font-weight: 650; }
     .dlg .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
@@ -160,6 +164,20 @@
     function freshIssue() {
       return Object.assign({ onlineTiers: [{ minutes: 30, points: 10 }] }, issueDefaults);
     }
+    function doctorLedger() {
+      return [
+        { createTime: "2026-12-15 16:20:00", amount: 10, transactionName: "邀请好友", remark: "邀请好友赠送10积分" },
+        { createTime: "2026-12-15 09:30:00", amount: 10, transactionName: "每日在线时长满30分钟", remark: "每日在线满30分钟，记10积分" },
+        { createTime: "2026-12-14 18:20:00", amount: 10, transactionName: "完成图文问诊", remark: "完成一次图文问诊，记10积分" },
+        { createTime: "2026-12-13 11:06:00", amount: 20, transactionName: "开出处方", remark: "处方发送成功，记20积分" },
+        { createTime: "2026-12-12 09:40:00", amount: -20, transactionName: "兑换问诊优惠", remark: "兑换问诊优惠，使用20积分" },
+        { createTime: "2026-12-11 15:40:00", amount: 10, transactionName: "分享", remark: "分享链接赠送10积分" },
+        { createTime: "2026-12-10 16:12:00", amount: 15, transactionName: "发布患教文章", remark: "患教文章发布成功，记15积分" },
+        { createTime: "2026-12-08 20:03:00", amount: 5, transactionName: "患者好评", remark: "患者好评，记5积分" },
+        { createTime: "2026-12-06 14:22:00", amount: 30, transactionName: "完善擅长", remark: "擅长保存后记30积分" },
+        { createTime: "2026-11-28 09:10:00", amount: 10, transactionName: "完成图文问诊", remark: "完成一次图文问诊，记10积分" }
+      ];
+    }
     function seed() {
       var users = [
         { id: 10021, nickname: "林晓", mobile: "13800001021", point: 1280, levelId: 0 },
@@ -172,18 +190,13 @@
       ];
       var records = {};
       users.forEach(function (u, i) {
-        records[u.id] = [
-          { createTime: "2026-12-14 09:" + String(10 + i).padStart(2, "0") + ":00", amount: 10, transactionName: "购买商品", remark: "购买商品每满100元，赠送10积分" },
-          { createTime: "2026-12-12 08:02:00", amount: 5, transactionName: "签到", remark: "签到赠送5积分" },
-          { createTime: "2026-12-02 19:40:00", amount: -20, transactionName: "兑换问诊券", remark: "消耗20积分，兑换1张减20元问诊券" }
-        ];
+        records[u.id] = doctorLedger().map(function (r) { return Object.assign({}, r); });
       });
       return {
         view: "rules", tab: "general", detailId: null,
         general: { validity: 1, dailyLimit: 30 },
         issue: freshIssue(),
         cash: "100",
-        exchange: { points: "20", amount: "20" },
         users: users, records: records,
         query: { id: "", nickname: "", mobile: "" },
         sort: "", page: 1, pageSize: 5, selected: [],
@@ -214,18 +227,13 @@
         }
       }
     } catch (e) {}
-    if (!state.exchange) state.exchange = { points: "20", amount: "20" };
-    if (state.exchange.points == null || state.exchange.points === "") state.exchange.points = "20";
-    if (state.exchange.amount == null || state.exchange.amount === "") state.exchange.amount = "20";
-    state.exchange.points = String(state.exchange.points);
-    state.exchange.amount = String(state.exchange.amount);
+    if (state.cash == null || state.cash === "") state.cash = "100";
+    var oldTypes = { "购买商品": 1, "签到": 1, "积分抵扣": 1, "兑换问诊券": 1 };
     Object.keys(state.records || {}).forEach(function (id) {
-      (state.records[id] || []).forEach(function (r) {
-        if (r.transactionName === "积分抵扣" || r.remark === "订单使用积分抵扣") {
-          r.transactionName = "兑换问诊券";
-          r.remark = "消耗" + Math.abs(r.amount) + "积分，兑换1张减" + state.exchange.amount + "元问诊券";
-        }
-      });
+      var rows = state.records[id] || [];
+      if (!rows.some(function (r) { return oldTypes[r.transactionName]; })) return;
+      var extra = rows.filter(function (r) { return r.transactionName === "后台调整"; });
+      state.records[id] = doctorLedger().map(function (r) { return Object.assign({}, r); }).concat(extra);
     });
     var dialog = null;
 
@@ -320,10 +328,11 @@
           return setting(g.title, linesOf(g).map(esc).join("<br>"), "issue", g.key);
         }).join("") + "</div>";
       } else {
-        var ex = state.exchange;
         body = '<div class="card">' +
-          '<div class="set"><div><h3>积分兑换</h3><p>医生可用积分兑换问诊券。问诊券只减免问诊费用，不能提现，也不能兑换商品。兑换规则由下方的兑换问诊券设置决定。</p></div></div>' +
-          '<div class="set"><div style="width:100%"><h3>兑换问诊券</h3><div class="cash"><span>兑换1张问诊券需要</span><input id="ex-points" inputmode="numeric" maxlength="6" aria-label="兑换1张问诊券需要的积分" value="' + esc(ex.points) + '"><span>积分，减免</span><input id="ex-amount" inputmode="numeric" maxlength="6" aria-label="问诊券减免金额" value="' + esc(ex.amount) + '"><span>元</span><button type="button" class="btn primary" data-act="save-exchange">确定</button></div><p class="tip">积分和减免金额都必须大于等于 1。未设置时，不能兑换问诊券。</p><p class="err" id="ex-err"></p></div></div></div>';
+          '<div class="set"><div><h3>积分抵扣</h3><p>用户购买医事通付费商品时，可选择使用积分抵扣支付金额，积分商品不能使用。抵扣比例由下方的积分抵现设置决定。 <span class="example"><button type="button" class="linkish" data-act="example">查看示例</button>' +
+          (state.example ? '<span class="pop">订单金额 100 元，设置为 10 积分等于 1 元。用户在确认订单页打开积分抵扣后，可使用 1000 积分抵扣 100 元，实付可以是 0 元。开关默认关闭。</span>' : "") +
+          "</span></p></div></div>" +
+          '<div class="set"><div style="width:100%"><h3>积分抵现设置</h3><div class="cash"><span>1元等于多少积分</span><input id="cash" inputmode="numeric" maxlength="6" aria-label="1元等于多少积分" value="' + esc(state.cash) + '"><button type="button" class="btn primary" data-act="save-cash">确定</button></div><p class="tip">积分设置必须大于等于 1，建议 1元=100个积分。未设置时，用户不能使用积分抵扣。</p><p class="err" id="cash-err"></p></div></div></div>';
       }
       return '<div class="head"><h1>积分管理</h1>' + headTools() + '</div><div class="tabs">' +
         tabBtn("general", "积分通用设置") + tabBtn("issue", "积分发放") + tabBtn("spend", "积分消费") +
@@ -410,7 +419,7 @@
     }
     function paintDialog() {
       var d = dialog;
-      var html = '<div class="dlg" role="dialog">';
+      var html = '<div class="dlg' + (d.kind === "adjust" ? " form" : "") + '" role="dialog">';
       if (d.kind === "validity") {
         html += "<h2>积分有效期设置</h2>" +
           radio(1, "长期有效", "") +
@@ -584,7 +593,8 @@
       if (!el) return;
       var act = el.dataset.act;
       if (act === "nav") { go(el.dataset.to === "rules" ? "rules" : "users"); return; }
-      if (act === "tab") { state.tab = el.dataset.tab; save(); render(); return; }
+      if (act === "tab") { state.tab = el.dataset.tab; state.example = false; save(); render(); return; }
+      if (act === "example") { state.example = !state.example; save(); render(); return; }
       if (act === "open") { openDialog(el.dataset.open, el.dataset.key); return; }
       if (act === "close") { closeDialog(); return; }
       if (act === "ok") { confirmDialog(); return; }
@@ -605,18 +615,14 @@
         paintDialog();
         return;
       }
-      if (act === "save-exchange") {
-        var pointsInput = document.getElementById("ex-points");
-        var amountInput = document.getElementById("ex-amount");
-        var err = document.getElementById("ex-err");
-        var points = pointsInput ? pointsInput.value.trim() : "";
-        var amount = amountInput ? amountInput.value.trim() : "";
-        if (!/^[1-9]\d*$/.test(points)) { err.textContent = "兑换积分必须大于等于 1"; return; }
-        if (!/^[1-9]\d*$/.test(amount)) { err.textContent = "减免金额必须大于等于 1"; return; }
-        state.exchange.points = points;
-        state.exchange.amount = amount;
+      if (act === "save-cash") {
+        var cashInput = document.getElementById("cash");
+        var err = document.getElementById("cash-err");
+        var cashVal = cashInput ? cashInput.value.trim() : "";
+        if (!/^[1-9]\d*$/.test(cashVal)) { err.textContent = "积分设置必须大于等于 1"; return; }
+        state.cash = cashVal;
+        err.textContent = "";
         save();
-        render();
         toast("已保存");
         return;
       }
