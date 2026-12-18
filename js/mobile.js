@@ -836,10 +836,11 @@
     S.cloneBack = "";
     const groups = [
       [["个人信息", "/profile"], ["我的资质", "/aptitude"], ["工作室设置", "/studio-set"]],
-      [["我的患者", "/patient"], ["我的订单", "/order"], ["我的绩效", "/income"], ["我的积分", "/points"], ["个人医案", "/case"], ["诊疗工具", "/care"], ["患教内容", "/article"], ["通知", "/notify"], ["系统设置", "/setting"]]
+      [["我的患者", "/patient"], ["我的订单", "/order"], ["我的绩效", "/income"], ["个人医案", "/case"], ["诊疗工具", "/care"], ["患教内容", "/article"], ["通知", "/notify"], ["系统设置", "/setting"]]
     ];
     const n = D.ranges["月"];
-    return frame({ title: "我的", tab: "mine", body: `<div class="profile"><div class="studio-head"><a class="row" href="#/profile" style="color:inherit"><span class="avatar">${esc(D.doctor.name.slice(0, 1))}</span><div><b>${esc(D.doctor.name)}</b><div class="sub">${esc(D.doctor.title)} · ${esc(D.doctor.org)} · 中医科</div></div>${tag(D.doctor.cert)}</a></div><div class="stats"><a href="#/stat/patient"><b>${n.patients}</b><span>患者</span></a><a href="#/stat/rx"><b>${n.solution}</b><span>处方</span></a><a href="#/income"><b>¥${n.income}</b><span>收入</span></a></div></div>${groups.map((items) => `<div class="card"><div class="menu">${items.map(([name, href]) => `<a href="#${href}">${name}<span>›</span></a>`).join("")}</div></div>`).join("")}` });
+    const points = pointSum().balance;
+    return frame({ title: "我的", tab: "mine", body: `<div class="profile"><div class="studio-head"><a class="row" href="#/profile" style="color:inherit"><span class="avatar">${esc(D.doctor.name.slice(0, 1))}</span><div><b>${esc(D.doctor.name)}</b><div class="sub">${esc(D.doctor.title)} · ${esc(D.doctor.org)} · 中医科</div></div>${tag(D.doctor.cert)}</a></div><div class="stats"><a href="#/stat/patient"><b>${n.patients}</b><span>患者</span></a><a href="#/stat/rx"><b>${n.solution}</b><span>处方</span></a><a href="#/income"><b>¥${n.income}</b><span>收入</span></a><a href="#/points"><b>${points}</b><span>积分</span></a></div></div>${groups.map((items) => `<div class="card"><div class="menu">${items.map(([name, href]) => `<a href="#${href}">${name}<span>›</span></a>`).join("")}</div></div>`).join("")}` });
   }
   function menuPage(title, back, items) {
     return frame({ title, back, body: `<div class="card"><div class="menu">${items.map(([name, href]) => `<a href="#${href}">${name}<span>›</span></a>`).join("")}</div></div>` });
@@ -1047,7 +1048,7 @@
   }
   function viewPoints() {
     const n = pointSum();
-    return frame({ title: "积分汇总", back: "/mine", body: `<div class="card"><div class="point-hero"><b>${n.balance}</b><span>当前积分</span></div><div class="stats cols3"><div><b>${n.earned}</b><span>累计获得</span></div><div><b>${n.used}</b><span>已使用</span></div><div><b>${n.month}</b><span>本月获得</span></div></div><p class="note">积分不能提现，和绩效、钱包分开记。</p></div><div class="card"><div class="menu"><a href="#/points/log">积分明细<span>›</span></a><a href="#/points/earn">获取积分的途径<span>›</span></a></div></div>` });
+    return frame({ title: "我的积分", back: "/mine", body: `<div class="card"><div class="point-hero"><b>${n.balance}</b><span>当前积分</span></div><div class="stats cols3"><div><b>${n.earned}</b><span>累计获得</span></div><div><b>${n.used}</b><span>已使用</span></div><div><b>${n.month}</b><span>本月获得</span></div></div></div><div class="card"><div class="menu"><a href="#/points/log">积分明细<span>›</span></a><a href="#/points/earn">获取积分的途径<span>›</span></a></div></div>` });
   }
   function viewPointLog() {
     const tab = S.pointTab === "获得" || S.pointTab === "使用" ? S.pointTab : "全部";
@@ -1518,7 +1519,7 @@
     let reply = "收到。每天 9:00–21:00 会尽快回复。这里是原型，不会真正联系人工。";
     if (/证照|认证|资质/.test(msg)) reply = "证照在「我的 - 个人信息」里提交。资料齐了，一般 24 小时内审核。";
     else if (/开方|诊金|药材|药房/.test(msg)) reply = "从工作室进入开方。诊金、药房和每一味的煎法，都可以在开方页里改。";
-    else if (/积分/.test(msg)) reply = "积分在「我的 - 我的积分」。汇总、明细和获取途径都在那里，不能提现。";
+    else if (/积分/.test(msg)) reply = "积分在「我的」头图里，收入后面。点积分总数进入我的积分。";
     else if (/绩效|钱包|到账/.test(msg)) reply = "绩效在「我的 - 我的绩效」，进出账在钱包账单。到账时间以账单为准。";
     else if (/图片|拍照/.test(msg)) reply = "图片收到了。需要的话再补一句具体问题。";
     S.serviceMsgs.push({ kind: "text", me: true, text: msg });
