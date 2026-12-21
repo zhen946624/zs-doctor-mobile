@@ -1,7 +1,7 @@
 window.PREVIEW_CONFIG = {
   appTitle: "仲圣医生端 · 界面预览",
   appEntry: "mobile.html?v=130",
-  storageKey: "zs-doctor-preview-docs-v4",
+  storageKey: "zs-doctor-preview-docs-v5",
   postMessageSource: "doctor-app",
   defaultView: "guide",
   defaultDocs: {

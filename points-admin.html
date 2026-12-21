@@ -103,9 +103,24 @@
     .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #303133; color: #fff; border-radius: 4px; padding: 8px 14px; font-size: 13px; z-index: 30; }
     .toast[hidden] { display: none; }
     input[type="checkbox"] { accent-color: #409eff; width: 16px; height: 16px; }
+    body.with-spec { display: flex; height: 100%; }
+    body.with-spec .shell { flex: 1; min-width: 0; height: 100%; }
+    .spec { width: 360px; flex: none; height: 100%; background: #fff; border-left: 1px solid #e4e7ed; display: flex; flex-direction: column; }
+    .spec[hidden] { display: none; }
+    .spec-head { padding: 14px 16px 12px; border-bottom: 1px solid #ebeef5; }
+    .spec-head b { display: block; font-size: 15px; }
+    .spec-head span { display: block; margin-top: 4px; color: #909399; font-size: 12px; }
+    .spec-body { flex: 1; overflow: auto; padding: 4px 18px 28px; }
+    .spec-body h2 { margin: 18px 0 8px; font-size: 15px; }
+    .spec-body p, .spec-body li { font-size: 13px; line-height: 1.7; color: #4a3b32; }
+    .spec-body ul { margin: 6px 0 10px; padding-left: 18px; }
+    .spec-body strong { color: #303133; }
     @media (max-width: 860px) {
+      body.with-spec { display: block; height: auto; }
+      body.with-spec .shell { height: auto; }
       .shell { flex-direction: column; }
       .side { width: auto; }
+      .spec { width: auto; height: auto; min-height: 60vh; border-left: 0; border-top: 1px solid #e4e7ed; }
     }
   </style>
 </head>
@@ -126,10 +141,16 @@
       <main class="main" id="main"></main>
     </div>
   </div>
+  <aside class="spec" id="spec" hidden>
+    <div class="spec-head"><b>产品说明文档</b><span id="spec-title">积分通用设置</span></div>
+    <div class="spec-body" id="spec-body"></div>
+  </aside>
   <div class="mask" id="mask" hidden></div>
   <div class="toast" id="toast" hidden></div>
+  <script src="points-admin.docs.js"></script>
   <script>
     var KEY = "zs-mobile-points-admin";
+    var docsOn = true;
     var groups = [
       { key: "online", title: "每日在线时长", tiers: true, fields: [] },
       { key: "consult", title: "完成图文问诊", fields: [
@@ -332,9 +353,46 @@
       document.getElementById("main").innerHTML = html;
       var tools = document.getElementById("top-tools");
       if (tools) tools.innerHTML = headTools();
+      paintSpec();
     }
     function headTools() {
-      return '<a class="doctor-entry" href="mobile.html">医生端</a><div class="mode"><button type="button" class="on">仅界面</button><button type="button">界面 + 产品说明文档</button></div><span class="who-admin">超级管理员</span>';
+      return '<a class="doctor-entry" href="mobile.html">医生端</a><div class="mode"><button type="button" data-act="mode-ui"' + (docsOn ? "" : ' class="on"') + '>仅界面</button><button type="button" data-act="mode-docs"' + (docsOn ? ' class="on"' : "") + '>界面 + 产品说明文档</button></div><span class="who-admin">超级管理员</span>';
+    }
+    function specKey() {
+      if (state.view === "detail") return "detail";
+      if (state.view === "users") return "users";
+      if (state.tab === "issue") return "issue";
+      if (state.tab === "spend") return "spend";
+      return "general";
+    }
+    function specHtml(md) {
+      var html = "";
+      var list = false;
+      function close() { if (list) { html += "</ul>"; list = false; } }
+      function inline(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      }
+      String(md || "").split("\n").forEach(function (line) {
+        if (line.indexOf("## ") === 0) { close(); html += "<h2>" + inline(line.slice(3)) + "</h2>"; }
+        else if (line.indexOf("- ") === 0) { if (!list) { html += "<ul>"; list = true; } html += "<li>" + inline(line.slice(2)) + "</li>"; }
+        else if (!line.trim()) close();
+        else { close(); html += "<p>" + inline(line) + "</p>"; }
+      });
+      close();
+      return html;
+    }
+    function paintSpec() {
+      var panel = document.getElementById("spec");
+      var body = document.getElementById("spec-body");
+      var title = document.getElementById("spec-title");
+      if (!panel || !body) return;
+      document.body.classList.toggle("with-spec", docsOn);
+      panel.hidden = !docsOn;
+      if (!docsOn) return;
+      var doc = (window.POINTS_ADMIN_DOCS || {})[specKey()] || { title: "积分管理", lines: ["这一页还没有说明。"] };
+      if (title) title.textContent = doc.title;
+      body.innerHTML = specHtml((doc.lines || []).join("\n"));
+      body.scrollTop = 0;
     }
     function viewRules() {
       var tab = state.tab;
@@ -611,6 +669,8 @@
       var el = e.target.closest("[data-act]");
       if (!el) return;
       var act = el.dataset.act;
+      if (act === "mode-ui") { docsOn = false; render(); return; }
+      if (act === "mode-docs") { docsOn = true; render(); return; }
       if (act === "nav") { go(el.dataset.to === "rules" ? "rules" : "users"); return; }
       if (act === "tab") { state.tab = el.dataset.tab; save(); render(); return; }
       if (act === "open") { openDialog(el.dataset.open, el.dataset.key); return; }
