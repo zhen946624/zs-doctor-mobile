@@ -653,6 +653,7 @@ input.control[data-bind="patientQ"] { margin-bottom: 12px; }
 .cell > div + b.go { font-weight: 400; font-size: 13px; color: #c4b6a8; }
 .cell > span + b.done,
 .cell > div + b.done { font-weight: 600; font-size: 13px; color: #c45c24; }
+.cell > span + b.swap { color: var(--brand-2); }
 .kv b { font-weight: 400; color: #3a2e26; }
 .card .between > b { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 650; line-height: 1.35; color: #3a2e26; }
 .card > .between:not(:last-child) { margin-bottom: 8px; }
@@ -725,6 +726,7 @@ textarea.control + label.sub { margin-top: 10px; }
 .phone.theme-dark .cell b,
 .phone.theme-dark .menu a,
 .phone.theme-dark .menu button { color: #f4ece4; }
+.phone.theme-dark .cell > span + b.swap { color: var(--brand-2); }
 .phone.theme-dark .chip { background: #1b1612; color: #f4ece4; }
 .phone.theme-dark .chip.on { background: #3a2c22; color: #f0a15a; }
 .phone.theme-dark .tag { background: #3a2c22; color: #f0c4a4; }
