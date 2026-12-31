@@ -239,6 +239,14 @@
     return `<span class="tag ${cls}">${esc(status)}</span>`;
   }
   function kv(pairs) { return pairs.map(([k, v]) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`).join(""); }
+  function phraseTitle(p) { return p && typeof p === "object" ? String(p.title || "") : ""; }
+  function phraseBody(p) { return p && typeof p === "object" ? String(p.body || p.title || "") : String(p || ""); }
+  function phraseLine(p, i, act) {
+    const title = phraseTitle(p);
+    const text = phraseBody(p);
+    const inner = title ? `<span style="flex:1"><b>${esc(title)}</b><span class="sub" style="display:block">${esc(text)}</span></span>` : esc(text);
+    return `<button class="cell" data-act="${act}" data-i="${i}">${inner}</button>`;
+  }
   function herbCost() {
     return S.rx.herbs.reduce((sum, h) => sum + ((D.catalog.find((c) => c.name === h.name) || { price: 0.3 }).price) * h.dose * Number(S.rx.days || 1), 0);
   }
@@ -1120,7 +1128,7 @@
       const opened = [["text", "图文"], ["phone", "电话"], ["video", "视频"], ["face", "面对面开方"], ["photo", "拍方"], ["tcm", "中药"], ["west", "西药建议"], ["exam", "检查"], ["goods", "商品推荐"], ["report", "报告解读"], ["clone", "数字分身"]].filter(([k]) => (k === "clone" ? S.cloneOn !== false : biz[k] !== false)).map(([, n]) => n);
       body = `<p class="sub">已开通：${opened.join("、") || "暂无"}。</p><p class="note">问诊费用和接诊时长在工作室设置里调整。这里的开关以后台配置为准。</p>`;
     }
-    else if (S.serverTab === "话术") body = D.phrases.map((p, i) => `<button class="cell" data-act="use-phrase" data-i="${i}">${esc(p)}</button>`).join("") + `<button class="btn btn-ghost" data-act="add-phrase">加一条</button>`;
+    else if (S.serverTab === "话术") body = D.phrases.map((p, i) => phraseLine(p, i, "use-phrase")).join("") + `<button class="btn btn-ghost" data-act="add-phrase">加一条</button>`;
     else body = S.plans.map((p) => `<div class="cell"><div style="flex:1"><b>${esc(p.name)}</b><div class="sub">${esc(p.items)}</div></div><button class="btn btn-text" data-act="plan-use" data-id="${p.id}">引用</button></div>`).join("") + `<button class="btn btn-ghost" data-act="plan-new">新建方案</button>`;
     return frame({ title: "服务设置", back: "/studio-set", body: `<div class="chips">${["业务", "话术", "方案"].map((t) => `<button class="chip${S.serverTab === t ? " on" : ""}" data-act="server-tab" data-k="${t}">${t}</button>`).join("")}</div><div class="card">${body}</div>` });
   }
@@ -1930,7 +1938,7 @@
       if (k === "feedback") { openModal("用药反馈", `<p>发给 ${esc(patient().name)} 一份用药反馈，请患者补充服药后的变化。</p>`, `<button class="btn btn-ghost" data-act="close">取消</button><button class="btn btn-primary" data-act="send-feedback">发送</button>`, "center"); return; }
       if (k === "phone" || k === "video") { openModal(k === "phone" ? "电话问诊" : "视频问诊", `<p>向 ${esc(patient().name)} 发起${k === "phone" ? "电话" : "视频"}。接通结果会记在会话里，原型不会真正拨出。</p>`, `<button class="btn btn-ghost" data-act="close">取消</button><button class="btn btn-primary" data-act="call-go" data-k="${k}" data-id="${patient().id}">发起</button>`, "center"); return; }
       if (k === "follow") { go("/follow"); return; }
-      if (k === "phrase") { openModal("常用语", D.phrases.map((p, i) => `<button class="cell" data-act="pick-phrase" data-i="${i}">${esc(p)}</button>`).join("")); return; }
+      if (k === "phrase") { openModal("常用语", D.phrases.map((p, i) => phraseLine(p, i, "pick-phrase")).join("")); return; }
       if (k === "tcm") { go("/rx/online"); return; }
       if (k === "west") { sheetWest(); return; }
       if (k === "exam") { sheetExam(); return; }
@@ -1955,8 +1963,9 @@
       if (k === "cancel") { openCancel(); return; }
       return;
     }
-    if (act === "pick-phrase" || act === "use-phrase") { S.draft = D.phrases[Number(raw.dataset.i)] || ""; S.modal = null; toast(String(S.here).indexOf("/chat/") === 0 ? "已插入输入框" : "已放入输入框，打开会话即可发送"); return; }
-    if (act === "add-phrase") { D.phrases.push("今晚先按这个方案观察。"); toast("已添加"); return; }
+    if (act === "pick-phrase" || act === "use-phrase") { S.draft = phraseBody(D.phrases[Number(raw.dataset.i)]); S.modal = null; toast(String(S.here).indexOf("/chat/") === 0 ? "已插入输入框" : "已放入输入框，打开会话即可发送"); return; }
+    if (act === "add-phrase") { openModal("新增话术", `<label class="sub">正文</label><textarea class="control" id="phrase-body" maxlength="200" placeholder="发给患者的话" style="min-height:160px"></textarea><div class="between"><span></span><span class="sub" id="phrase-count">0/200</span></div>`, `<button class="btn btn-ghost" data-act="close">取消</button><button class="btn btn-primary" data-act="phrase-save">保存</button>`); return; }
+    if (act === "phrase-save") { const text = ((document.getElementById("phrase-body") || {}).value || "").trim().slice(0, 200); if (!text) { toast("请填写正文"); return; } D.phrases.push(text); S.modal = null; toast("已添加"); return; }
     if (act === "dose") { const i = Number(raw.dataset.i); const h = S.rx.herbs[i]; if (h) { h.dose = Math.max(1, h.dose + Number(raw.dataset.d)); S.rx.signed = false; } if (S.modal && S.herbGram === i) { openHerbGram(i); return; } render(); return; }
     if (act === "open-herb-gram") { openHerbGram(Number(raw.dataset.i)); return; }
     if (act === "herb-gram-save") { S.herbGram = null; S.modal = null; toast("已保存"); return; }
@@ -2366,6 +2375,7 @@
     if (el && el.id === "long-text") { const count = document.getElementById("text-count"); if (count) count.textContent = el.value.length + "/1000"; }
     if (el && el.id === "follow-note") { S.followNote = el.value.slice(0, 200); const count = document.getElementById("follow-count"); if (count) count.textContent = S.followNote.length + "/200"; }
     if (el && el.id === "feedback-text") { const count = document.getElementById("feedback-count"); if (count) count.textContent = el.value.length + "/300"; }
+    if (el && el.id === "phrase-body") { if (el.value.length > 200) el.value = el.value.slice(0, 200); const count = document.getElementById("phrase-count"); if (count) count.textContent = el.value.length + "/200"; }
     if (!el.dataset || !el.dataset.bind) return;
     setPath(el.dataset.bind, el.type === "checkbox" ? el.checked : el.value, el.dataset.type === "num");
     if (el.dataset.render) render();
