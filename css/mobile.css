@@ -166,6 +166,7 @@ a { color: var(--brand-2); text-decoration: none; }
 }
 textarea.control { height: auto; min-height: 72px; padding: 8px 12px; }
 .control:focus, textarea.control:focus { border-color: var(--brand); }
+.quiet-time { width: 128px; flex: none; height: 36px; }
 .chips { display: flex; gap: 8px; overflow: auto; padding-bottom: 8px; align-items: center; }
 .chips::-webkit-scrollbar { height: 0; }
 .chip { border: 0; background: #fff; color: var(--sub); border-radius: 999px; height: 30px; padding: 0 12px; flex: none; display: inline-flex; align-items: center; justify-content: center; line-height: 1; white-space: nowrap; text-align: center; }

@@ -254,6 +254,20 @@
     return S.rx.herbs.filter((h) => { const item = D.catalog.find((c) => c.name === h.name); return item && item.limit && h.dose > item.limit; });
   }
   function waitCount() { return S.patients.filter((p) => p.status === "待接诊" || p.flag === "reply").length; }
+  function quietPresets() { return optList("quiets", ["关闭", "12:00-14:00", "22:00-07:00"]); }
+  function quietRange(v) {
+    const m = String(v || "").match(/^(\d{2}:\d{2})-(\d{2}:\d{2})$/);
+    return m ? { start: m[1], end: m[2] } : { start: "22:00", end: "07:00" };
+  }
+  function sheetQuiet() {
+    const presets = quietPresets();
+    const cur = S.studioSet.quiet || "关闭";
+    const custom = !!S.quietCustom || (cur !== "关闭" && presets.indexOf(cur) < 0);
+    const range = S.quietDraft || quietRange(cur === "关闭" ? "22:00-07:00" : cur);
+    const customRow = `<button class="pick${custom ? " on" : ""}" data-act="quiet-custom"><span>自定义</span>${custom ? "<i>已选</i>" : ""}</button>`;
+    const times = custom ? `<div class="between sheet-line"><span>开始</span><input class="control quiet-time" id="quiet-start" type="time" value="${range.start}"/></div><div class="between sheet-line"><span>结束</span><input class="control quiet-time" id="quiet-end" type="time" value="${range.end}"/></div><p class="note">可以跨过午夜，例如 22:00 到 07:00。</p>` : "";
+    openModal("免打扰时间", picks(presets, custom ? "" : cur, "pick-quiet") + customRow + times, custom ? `<button class="btn btn-ghost" data-act="close">取消</button><button class="btn btn-primary" data-act="quiet-save">保存</button>` : "");
+  }
   function openModal(title, body, footer, kind) {
     S.modal = { title, body, footer: footer || "", kind: kind === true || kind === "center" ? "center" : "sheet" };
     render();
@@ -2044,8 +2058,10 @@
     if (act === "add-patient-open") { openModal("添加患者", `<input class="control" id="np-name" placeholder="姓名" style="margin-bottom:8px"/><input class="control" id="np-phone" placeholder="手机号" style="margin-bottom:8px"/><select class="control" id="np-gender" style="margin-bottom:8px"><option>女</option><option>男</option></select><input class="control" id="np-age" value="30"/>`, `<button class="btn btn-primary btn-block" data-act="add-patient">保存并开方</button>`); return; }
     if (act === "open-paid-fee") { openModal("付费提问", `<p class="sub">免费条数用完后，患者继续提问需要付这笔费用。</p>` + picks(optList("paidFees", ["未设置", "¥5", "¥10", "¥20"]), S.inquirySet.paidFee, "pick-paid-fee")); return; }
     if (act === "pick-paid-fee") { S.inquirySet.paidFee = raw.dataset.v; S.modal = null; render(); return; }
-    if (act === "open-quiet") { openModal("免打扰时间", picks(optList("quiets", ["关闭", "12:00-14:00", "22:00-07:00"]), S.studioSet.quiet, "pick-quiet")); return; }
-    if (act === "pick-quiet") { S.studioSet.quiet = raw.dataset.v; S.modal = null; render(); return; }
+    if (act === "open-quiet") { S.quietCustom = false; S.quietDraft = null; sheetQuiet(); return; }
+    if (act === "quiet-custom") { S.quietCustom = true; sheetQuiet(); return; }
+    if (act === "pick-quiet") { S.studioSet.quiet = raw.dataset.v; S.quietCustom = false; S.quietDraft = null; S.modal = null; shareSnapshot(); render(); return; }
+    if (act === "quiet-save") { const start = ((document.getElementById("quiet-start") || {}).value || "").trim(); const end = ((document.getElementById("quiet-end") || {}).value || "").trim(); S.quietDraft = { start: start || "22:00", end: end || "07:00" }; if (!start || !end) { sheetQuiet(); toast("请选择开始和结束时间"); return; } if (start === end) { sheetQuiet(); toast("开始和结束不能相同"); return; } S.studioSet.quiet = start + "-" + end; S.quietCustom = false; S.quietDraft = null; S.modal = null; shareSnapshot(); toast("已保存"); return; }
     if (act === "open-visit-date") { S.visitEdit = id; openModal("就诊时间", picks(["2026-11-20", "2026-12-01", "2026-12-07"], patient(id).visitDate || "2026-12-07", "pick-visit-date")); return; }
     if (act === "pick-visit-date") { patient(S.visitEdit).visitDate = raw.dataset.v; S.modal = null; render(); return; }
     if (act === "save-announce") { const el = document.getElementById("announce-text"); S.announce = el ? el.value.trim() : S.announce; syncAnnounce(); shareSnapshot(); toast("公告已保存"); go("/studio-set"); return; }
@@ -2376,6 +2392,7 @@
     if (el && el.id === "follow-note") { S.followNote = el.value.slice(0, 200); const count = document.getElementById("follow-count"); if (count) count.textContent = S.followNote.length + "/200"; }
     if (el && el.id === "feedback-text") { const count = document.getElementById("feedback-count"); if (count) count.textContent = el.value.length + "/300"; }
     if (el && el.id === "phrase-body") { if (el.value.length > 200) el.value = el.value.slice(0, 200); const count = document.getElementById("phrase-count"); if (count) count.textContent = el.value.length + "/200"; }
+    if (el && (el.id === "quiet-start" || el.id === "quiet-end")) { const start = document.getElementById("quiet-start"); const end = document.getElementById("quiet-end"); S.quietDraft = { start: start ? start.value : "", end: end ? end.value : "" }; }
     if (!el.dataset || !el.dataset.bind) return;
     setPath(el.dataset.bind, el.type === "checkbox" ? el.checked : el.value, el.dataset.type === "num");
     if (el.dataset.render) render();
